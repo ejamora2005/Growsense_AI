@@ -1,0 +1,35 @@
+<?php
+
+use App\Http\Controllers\AI\GeminiController;
+use Illuminate\Support\Facades\Route;
+
+/*
+|--------------------------------------------------------------------------
+| Web Routes
+|--------------------------------------------------------------------------
+|
+| Here is where you can register web routes for your application. These
+| routes are loaded by the RouteServiceProvider and all of them will
+| be assigned to the "web" middleware group. Make something great!
+|
+*/
+
+Route::view('/', 'welcome');
+
+Route::view('dashboard', 'dashboard')
+    ->middleware(['auth', 'verified'])
+    ->name('dashboard');
+
+Route::view('ai', 'ai')
+    ->middleware(['auth', 'verified'])
+    ->name('ai');
+
+Route::post('ai/generate', [GeminiController::class, 'generate'])
+    ->middleware(['auth', 'verified', 'throttle:30,1'])
+    ->name('ai.generate');
+
+Route::view('profile', 'profile')
+    ->middleware(['auth'])
+    ->name('profile');
+
+require __DIR__.'/auth.php';
