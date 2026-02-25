@@ -44,4 +44,13 @@ return [
         'timeout' => (int) env('GEMINI_TIMEOUT', 30),
     ],
 
+    'ml' => [
+        'python_bin' => env('ML_PYTHON_BIN', 'python'),
+        'predict_script_path' => env('ML_PREDICT_SCRIPT_PATH', base_path('scripts/predict_lettuce.py')),
+        'model_path' => env('ML_MODEL_PATH', storage_path('app/ml/models/lettuce_svr_model.pkl')),
+        'python_hash_seed' => env('ML_PYTHONHASHSEED', '1'),
+        'temp_dir' => env('ML_TEMP_DIR', storage_path('app/tmp/python')),
+        'timeout' => (int) env('ML_TIMEOUT', 20),
+    ],
+
 ];

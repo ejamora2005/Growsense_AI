@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
     <title>GrowSense AI | Hydroponic Farming</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -34,8 +35,9 @@
             margin: 0;
             font-family: 'Manrope', sans-serif;
             color: var(--ink);
-            height: 100vh;
-            overflow: hidden;
+            min-height: 100vh;
+            min-height: 100dvh;
+            overflow-x: hidden;
             background:
                 radial-gradient(circle at 8% -12%, rgba(22, 163, 74, 0.24) 0%, rgba(22, 163, 74, 0) 42%),
                 radial-gradient(circle at 100% 2%, rgba(52, 211, 153, 0.24) 0%, rgba(52, 211, 153, 0) 36%),
@@ -48,12 +50,14 @@
 
         .screen {
             position: relative;
-            height: 100vh;
+            min-height: 100vh;
+            min-height: 100dvh;
             padding: 1rem;
         }
 
         .hero-shell {
-            height: calc(100vh - 2rem);
+            min-height: calc(100vh - 2rem);
+            min-height: calc(100dvh - 2rem);
             border-radius: 28px;
             border: 1px solid var(--line);
             background: var(--panel);
@@ -408,6 +412,8 @@
 
             .topbar {
                 padding: 0.8rem 0.9rem;
+                flex-direction: column;
+                align-items: flex-start;
             }
 
             .left-panel,
@@ -421,6 +427,23 @@
 
             .action-strip {
                 justify-content: flex-start;
+            }
+
+            .top-actions {
+                width: 100%;
+            }
+
+            .top-actions .btn {
+                flex: 1 1 auto;
+                text-align: center;
+            }
+
+            .btn-capsule {
+                min-width: 0;
+                width: 100%;
+                max-width: 360px;
+                padding: 0.95rem 1.2rem;
+                font-size: 0.96rem;
             }
         }
 

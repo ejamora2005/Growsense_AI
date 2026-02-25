@@ -17,3 +17,9 @@ yarn-error.log
 /.fleet
 /.idea
 /.vscode
+/storage/app/ml/datasets/*
+!/storage/app/ml/datasets/.gitkeep
+/storage/app/ml/models/*
+!/storage/app/ml/models/.gitkeep
+__pycache__/
+*.pyc

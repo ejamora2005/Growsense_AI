@@ -101,9 +101,9 @@ $register = function () {
                 <x-input-error :messages="$errors->get('email')" class="mt-2 text-sm text-red-600" />
             </div>
 
-            <div class="field-group">
+            <div class="field-group" x-data="{ showPassword: false, hasPassword: false }">
                 <label for="password" class="field-label">Password</label>
-                <div class="field-shell">
+                <div class="field-shell has-toggle">
                     <span class="field-icon">
                         <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                             <rect x="5" y="10" width="14" height="10" rx="2.2" stroke="currentColor" stroke-width="1.7"/>
@@ -113,20 +113,33 @@ $register = function () {
                     <input
                         wire:model="password"
                         id="password"
-                        type="password"
+                        x-bind:type="showPassword ? 'text' : 'password'"
+                        x-on:input="hasPassword = $event.target.value.length > 0; if (!hasPassword) showPassword = false"
                         name="password"
                         required
                         autocomplete="new-password"
                         placeholder="Create a secure password"
                         class="field-input"
                     >
+                    <button type="button" class="field-toggle" x-show="hasPassword" x-cloak @click="showPassword = !showPassword" x-bind:aria-label="showPassword ? 'Hide password' : 'Show password'">
+                        <svg x-show="!showPassword" x-cloak class="h-5 w-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M2 12s3.8-6 10-6 10 6 10 6-3.8 6-10 6-10-6-10-6z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                            <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8"/>
+                        </svg>
+                        <svg x-show="showPassword" x-cloak class="h-5 w-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M3 3l18 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                            <path d="M10.6 6.3A10.9 10.9 0 0112 6c6.2 0 10 6 10 6a18.1 18.1 0 01-4.1 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M6.2 6.8C3.7 8.4 2 12 2 12s3.8 6 10 6a9.8 9.8 0 005.1-1.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M9.9 9.8A3 3 0 0012 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </button>
                 </div>
                 <x-input-error :messages="$errors->get('password')" class="mt-2 text-sm text-red-600" />
             </div>
 
-            <div class="field-group">
+            <div class="field-group" x-data="{ showPasswordConfirm: false, hasPasswordConfirm: false }">
                 <label for="password_confirmation" class="field-label">Confirm password</label>
-                <div class="field-shell">
+                <div class="field-shell has-toggle">
                     <span class="field-icon">
                         <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                             <path d="M8 12.8l2.1 2.1L16 9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
@@ -136,13 +149,26 @@ $register = function () {
                     <input
                         wire:model="password_confirmation"
                         id="password_confirmation"
-                        type="password"
+                        x-bind:type="showPasswordConfirm ? 'text' : 'password'"
+                        x-on:input="hasPasswordConfirm = $event.target.value.length > 0; if (!hasPasswordConfirm) showPasswordConfirm = false"
                         name="password_confirmation"
                         required
                         autocomplete="new-password"
                         placeholder="Re-enter your password"
                         class="field-input"
                     >
+                    <button type="button" class="field-toggle" x-show="hasPasswordConfirm" x-cloak @click="showPasswordConfirm = !showPasswordConfirm" x-bind:aria-label="showPasswordConfirm ? 'Hide password' : 'Show password'">
+                        <svg x-show="!showPasswordConfirm" x-cloak class="h-5 w-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M2 12s3.8-6 10-6 10 6 10 6-3.8 6-10 6-10-6-10-6z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                            <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8"/>
+                        </svg>
+                        <svg x-show="showPasswordConfirm" x-cloak class="h-5 w-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M3 3l18 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                            <path d="M10.6 6.3A10.9 10.9 0 0112 6c6.2 0 10 6 10 6a18.1 18.1 0 01-4.1 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M6.2 6.8C3.7 8.4 2 12 2 12s3.8 6 10 6a9.8 9.8 0 005.1-1.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M9.9 9.8A3 3 0 0012 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </button>
                 </div>
                 <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2 text-sm text-red-600" />
             </div>

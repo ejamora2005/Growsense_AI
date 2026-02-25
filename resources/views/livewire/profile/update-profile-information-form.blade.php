@@ -5,13 +5,18 @@ use App\Providers\RouteServiceProvider;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Session;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 use function Livewire\Volt\state;
+use function Livewire\Volt\usesFileUploads;
+
+usesFileUploads();
 
 state([
     'name' => fn () => auth()->user()->name,
-    'email' => fn () => auth()->user()->email
+    'email' => fn () => auth()->user()->email,
+    'avatar_upload' => null,
 ]);
 
 $updateProfileInformation = function () {
@@ -20,15 +25,37 @@ $updateProfileInformation = function () {
     $validated = $this->validate([
         'name' => ['required', 'string', 'max:255'],
         'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique(User::class)->ignore($user->id)],
+        'avatar_upload' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
     ]);
 
-    $user->fill($validated);
+    $payload = [
+        'name' => $validated['name'],
+        'email' => $validated['email'],
+    ];
+
+    if ($this->avatar_upload) {
+        $oldAvatar = (string) $user->avatar;
+
+        if (str_starts_with($oldAvatar, '/storage/')) {
+            $oldPath = ltrim(str_replace('/storage/', '', $oldAvatar), '/');
+
+            if ($oldPath !== '' && Storage::disk('public')->exists($oldPath)) {
+                Storage::disk('public')->delete($oldPath);
+            }
+        }
+
+        $storedPath = $this->avatar_upload->store('avatars/users', 'public');
+        $payload['avatar'] = '/storage/'.$storedPath;
+    }
+
+    $user->fill($payload);
 
     if ($user->isDirty('email')) {
         $user->email_verified_at = null;
     }
 
     $user->save();
+    $this->reset('avatar_upload');
 
     $this->dispatch('profile-updated', name: $user->name);
 };
@@ -50,6 +77,10 @@ $sendVerification = function () {
 ?>
 
 <section>
+    @php
+        $currentAvatar = auth()->user()->avatar;
+    @endphp
+
     <header>
         <h2 class="text-lg font-medium text-gray-900 dark:text-gray-100">
             {{ __('Profile Information') }}
@@ -89,6 +120,32 @@ $sendVerification = function () {
                     @endif
                 </div>
             @endif
+        </div>
+
+        <div>
+            <x-input-label for="avatar_upload" :value="__('Profile Photo')" />
+            <div class="mt-2 flex items-center gap-4">
+                <span class="inline-flex h-14 w-14 items-center justify-center overflow-hidden rounded-full border border-emerald-950/15 bg-emerald-50 text-xs font-semibold text-emerald-800">
+                    @if ($avatar_upload)
+                        <img src="{{ $avatar_upload->temporaryUrl() }}" alt="Selected profile photo" class="h-full w-full object-cover">
+                    @elseif ($currentAvatar)
+                        <img src="{{ $currentAvatar }}" alt="Current profile photo" class="h-full w-full object-cover">
+                    @else
+                        Photo
+                    @endif
+                </span>
+
+                <input
+                    wire:model="avatar_upload"
+                    id="avatar_upload"
+                    name="avatar_upload"
+                    type="file"
+                    accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                    class="block w-full text-sm text-emerald-900/80 file:mr-3 file:rounded-lg file:border file:border-emerald-700/20 file:bg-emerald-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-emerald-800 hover:file:bg-emerald-100"
+                >
+            </div>
+            <p class="mt-2 text-xs text-emerald-900/60">Upload JPG, PNG, or WEBP (max 2MB).</p>
+            <x-input-error class="mt-2" :messages="$errors->get('avatar_upload')" />
         </div>
 
         <div class="flex items-center gap-4">

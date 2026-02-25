@@ -6,10 +6,39 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use Throwable;
 
 class GeminiController extends Controller
 {
+    private const OFF_TOPIC_MESSAGE = 'I can only assist with GrowSense AI project topics (hydroponic lettuce monitoring, prediction, datasets, sensors, and app features). Please ask a project-related question.';
+
+    private const PROJECT_SCOPE_HINTS = [
+        'growsense',
+        'hydroponic',
+        'hydroponics',
+        'lettuce',
+        'crop',
+        'growth',
+        'predict',
+        'prediction',
+        'dataset',
+        'model',
+        'training',
+        'sensor',
+        'temperature',
+        'humidity',
+        'ph',
+        'tds',
+        'ec',
+        'nutrient',
+        'harvest',
+        'dashboard',
+        'ai lab',
+        'monitor',
+        'profile',
+    ];
+
     public function generate(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -17,6 +46,13 @@ class GeminiController extends Controller
             'system_prompt' => ['nullable', 'string', 'max:4000'],
             'prompt' => ['required', 'string', 'max:12000'],
         ]);
+
+        if (! $this->isProjectRelatedPrompt($data['prompt'])) {
+            return response()->json([
+                'text' => self::OFF_TOPIC_MESSAGE,
+                'restricted' => true,
+            ]);
+        }
 
         $apiKey = config('services.gemini.api_key');
 
@@ -38,16 +74,13 @@ class GeminiController extends Controller
                     ],
                 ],
             ],
-        ];
-
-        if (! empty($data['system_prompt'])) {
-            $payload['systemInstruction'] = [
+            'systemInstruction' => [
                 'role' => 'system',
                 'parts' => [
-                    ['text' => $data['system_prompt']],
+                    ['text' => $this->buildSystemInstruction($data['system_prompt'] ?? null)],
                 ],
-            ];
-        }
+            ],
+        ];
 
         try {
             $response = Http::acceptJson()
@@ -89,5 +122,40 @@ class GeminiController extends Controller
                 'message' => 'Unable to contact Gemini API.',
             ], 500);
         }
+    }
+
+    private function buildSystemInstruction(?string $userSystemPrompt): string
+    {
+        $policy = <<<'TEXT'
+You are the GrowSense AI assistant for a hydroponic lettuce growth prediction project.
+Only answer questions directly related to this project, including:
+- hydroponic lettuce operations
+- sensor readings (temperature, humidity, pH, TDS, EC) and interpretation
+- growth prediction, model training, datasets, and outputs
+- GrowSense app features and workflows (Dashboard, AI Lab, Monitor, Profile)
+- troubleshooting and implementation related to this project
+
+If the user asks anything outside this scope, refuse briefly and ask for a project-related question.
+Do not provide unrelated answers.
+TEXT;
+
+        if (! is_string($userSystemPrompt) || trim($userSystemPrompt) === '') {
+            return $policy;
+        }
+
+        return $policy."\n\nProject context from user (must stay within scope):\n".trim($userSystemPrompt);
+    }
+
+    private function isProjectRelatedPrompt(string $prompt): bool
+    {
+        $normalizedPrompt = Str::lower(trim($prompt));
+
+        foreach (self::PROJECT_SCOPE_HINTS as $hint) {
+            if (str_contains($normalizedPrompt, $hint)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

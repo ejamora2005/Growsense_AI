@@ -15,7 +15,7 @@ $deleteUser = function (Logout $logout) {
 
     tap(Auth::user(), $logout(...))->delete();
 
-    $this->redirect('/', navigate: true);
+    $this->redirect(route('login'), navigate: true);
 };
 
 ?>
@@ -55,19 +55,19 @@ $deleteUser = function (Logout $logout) {
                     id="password"
                     name="password"
                     type="password"
-                    class="mt-1 block w-3/4"
+                    class="mt-1 block w-full"
                     placeholder="{{ __('Password') }}"
                 />
 
                 <x-input-error :messages="$errors->get('password')" class="mt-2" />
             </div>
 
-            <div class="mt-6 flex justify-end">
+            <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
                 <x-secondary-button x-on:click="$dispatch('close')">
                     {{ __('Cancel') }}
                 </x-secondary-button>
 
-                <x-danger-button class="ms-3">
+                <x-danger-button class="sm:ms-3">
                     {{ __('Delete Account') }}
                 </x-danger-button>
             </div>

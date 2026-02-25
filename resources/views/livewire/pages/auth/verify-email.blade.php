@@ -24,7 +24,7 @@ $sendVerification = function () {
 $logout = function (Logout $logout) {
     $logout();
 
-    $this->redirect('/', navigate: true);
+    $this->redirect(route('login'), navigate: true);
 };
 
 ?>
@@ -40,7 +40,7 @@ $logout = function (Logout $logout) {
         </div>
     @endif
 
-    <div class="mt-4 flex items-center justify-between">
+    <div class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <x-primary-button wire:click="sendVerification">
             {{ __('Resend Verification Email') }}
         </x-primary-button>

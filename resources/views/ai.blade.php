@@ -3,9 +3,8 @@
         <div class="ai-head">
             <div>
                 <p class="ai-kicker">Hydroponic AI Intelligence</p>
-                <h2 class="ai-title font-head">AI Lab (Gemini Ready)</h2>
+                <h2 class="ai-title font-head">AI Lab (Gemini)</h2>
             </div>
-            <a href="{{ route('dashboard') }}" wire:navigate class="ai-btn ai-btn-secondary">Back to Dashboard</a>
         </div>
     </x-slot>
 
@@ -39,23 +38,56 @@
         <article class="ai-card ai-output">
             <p class="ai-chip">Response Panel</p>
             <h3 class="ai-section-title font-head">Model Output</h3>
-            <pre id="gemini-output" class="ai-output-box">Waiting for prompt...
-
-Set GEMINI_API_KEY in your .env, then submit a prompt.</pre>
+            <pre id="gemini-output" class="ai-output-box">Waiting for prompt...</pre>
         </article>
     </section>
 
-    <section class="ai-card ai-card-bottom">
-        <h3 class="ai-section-title font-head">Integration Checklist</h3>
-        <ul class="ai-list">
-            <li>Add your Gemini key to <code>GEMINI_API_KEY</code> in .env.</li>
-            <li>Use this page to test model and prompt combinations.</li>
-            <li>Store prompt and response logs for tuning and auditing.</li>
-            <li>Add domain-specific prompt templates for hydroponic analysis.</li>
-        </ul>
+    <section class="ai-grid ai-grid-secondary">
+        <article class="ai-card">
+            <p class="ai-chip">Lettuce Predictor</p>
+            <h3 class="ai-section-title font-head">Growth Day Prediction</h3>
+            <p class="ai-text"></p>
+
+            <form id="lettuce-predict-form" class="ai-form" data-endpoint="{{ route('ai.predict.lettuce') }}">
+                <label class="ai-label" for="predict-date">Date</label>
+                <input id="predict-date" class="ai-input" type="date" required>
+
+                <label class="ai-label" for="predict-temperature">Temperature (°C)</label>
+                <input id="predict-temperature" class="ai-input" type="number" step="any" placeholder="Example: 30" required>
+
+                <label class="ai-label" for="predict-humidity">Humidity (%)</label>
+                <input id="predict-humidity" class="ai-input" type="number" step="any" placeholder="Example: 60" required>
+
+                <label class="ai-label" for="predict-tds">TDS Value (ppm)</label>
+                <input id="predict-tds" class="ai-input" type="number" step="any" placeholder="Example: 500" required>
+
+                <label class="ai-label" for="predict-ph">pH Level</label>
+                <input id="predict-ph" class="ai-input" type="number" step="any" placeholder="Example: 6.5" required>
+
+                <button type="submit" class="ai-btn ai-btn-primary">Predict Growth Days</button>
+            </form>
+        </article>
+
+        <article class="ai-card ai-output">
+            <p class="ai-chip">Prediction Result</p>
+            <h3 class="ai-section-title font-head">Estimated Growth</h3>
+            <pre id="lettuce-predict-output" class="ai-output-box ai-output-box-small">Waiting for inputs...</pre>
+        </article>
     </section>
 
     <script>
+        function showAppLoader(message) {
+            if (window.GrowSenseLoader && typeof window.GrowSenseLoader.show === 'function') {
+                window.GrowSenseLoader.show(message);
+            }
+        }
+
+        function hideAppLoader() {
+            if (window.GrowSenseLoader && typeof window.GrowSenseLoader.hide === 'function') {
+                window.GrowSenseLoader.hide();
+            }
+        }
+
         function initGeminiLab() {
             var form = document.getElementById('gemini-playground-form');
             var promptInput = document.getElementById('gemini-user-prompt');
@@ -98,6 +130,7 @@ Set GEMINI_API_KEY in your .env, then submit a prompt.</pre>
                 submitButton.disabled = true;
                 submitButton.textContent = 'Generating...';
                 output.textContent = 'Generating response...';
+                showAppLoader('Generating AI response...');
 
                 try {
                     var response = await fetch(endpoint, {
@@ -143,12 +176,121 @@ Set GEMINI_API_KEY in your .env, then submit a prompt.</pre>
                 } finally {
                     submitButton.disabled = false;
                     submitButton.textContent = originalLabel;
+                    hideAppLoader();
                 }
             });
         }
 
-        document.addEventListener('DOMContentLoaded', initGeminiLab);
-        document.addEventListener('livewire:navigated', initGeminiLab);
+        function initLettucePredictor() {
+            var form = document.getElementById('lettuce-predict-form');
+            var output = document.getElementById('lettuce-predict-output');
+            var dateInput = document.getElementById('predict-date');
+            var tempInput = document.getElementById('predict-temperature');
+            var humidityInput = document.getElementById('predict-humidity');
+            var tdsInput = document.getElementById('predict-tds');
+            var phInput = document.getElementById('predict-ph');
+            var submitButton = form ? form.querySelector('button[type="submit"]') : null;
+            var csrfTokenMeta = document.querySelector('meta[name="csrf-token"]');
+            var csrfToken = csrfTokenMeta ? csrfTokenMeta.getAttribute('content') : '';
+
+            if (!form || !output || !dateInput || !tempInput || !humidityInput || !tdsInput || !phInput || !submitButton) {
+                return;
+            }
+
+            if (form.dataset.bound === '1') {
+                return;
+            }
+
+            form.dataset.bound = '1';
+
+            form.addEventListener('submit', async function (event) {
+                event.preventDefault();
+
+                var endpoint = form.getAttribute('data-endpoint');
+                var originalLabel = submitButton.textContent;
+
+                if (!endpoint) {
+                    output.textContent = 'Prediction endpoint is missing.';
+                    return;
+                }
+
+                submitButton.disabled = true;
+                submitButton.textContent = 'Predicting...';
+                output.textContent = 'Running prediction...';
+                showAppLoader('Computing growth prediction...');
+
+                try {
+                    var response = await fetch(endpoint, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': csrfToken
+                        },
+                        body: JSON.stringify({
+                            date: dateInput.value,
+                            temperature_c: tempInput.value,
+                            humidity_percent: humidityInput.value,
+                            tds_ppm: tdsInput.value,
+                            ph_level: phInput.value
+                        })
+                    });
+
+                    var payload = {};
+
+                    try {
+                        payload = await response.json();
+                    } catch (jsonError) {
+                        payload = {};
+                    }
+
+                    if (!response.ok) {
+                        var validationErrors = payload.errors
+                            ? Object.values(payload.errors).flat().join('\n')
+                            : '';
+                        var details = validationErrors || payload.error || payload.message || 'Unknown error.';
+                        var message = payload.message && payload.message !== details ? payload.message : 'Prediction request failed.';
+                        var exitCode = payload.exit_code !== undefined ? '\nExit Code: ' + payload.exit_code : '';
+
+                        output.textContent = [
+                            message,
+                            details + exitCode
+                        ].join('\n\n');
+                        return;
+                    }
+
+                    var predictedValue = Number(payload.prediction_growth_days);
+                    var formattedPrediction = Number.isFinite(predictedValue)
+                        ? predictedValue.toFixed(2)
+                        : String(payload.prediction_growth_days);
+
+                    output.textContent = [
+                        'Prediction complete.',
+                        '',
+                        'Estimated Growth Days: ' + formattedPrediction,
+                        'Input Date: ' + payload.input.date,
+                        'Month/Day Used: ' + payload.input.month + '/' + payload.input.day
+                    ].join('\n');
+                } catch (error) {
+                    output.textContent = [
+                        'Network/API error.',
+                        error && error.message ? error.message : 'Unexpected request error.'
+                    ].join('\n\n');
+                } finally {
+                    submitButton.disabled = false;
+                    submitButton.textContent = originalLabel;
+                    hideAppLoader();
+                }
+            });
+        }
+
+        function initAiPage() {
+            initGeminiLab();
+            initLettucePredictor();
+        }
+
+        document.addEventListener('DOMContentLoaded', initAiPage);
+        document.addEventListener('livewire:navigated', initAiPage);
     </script>
 
     <style>
@@ -183,12 +325,21 @@ Set GEMINI_API_KEY in your .env, then submit a prompt.</pre>
             gap: 0.95rem;
         }
 
+        .ai-grid > * {
+            min-width: 0;
+        }
+
+        .ai-grid-secondary {
+            margin-top: 0.95rem;
+        }
+
         .ai-card {
             border: 1px solid rgba(15, 42, 28, 0.12);
             border-radius: 20px;
             background: rgba(255, 255, 255, 0.88);
             box-shadow: 0 22px 44px -34px rgba(13, 30, 19, 0.45);
             padding: 1rem;
+            min-width: 0;
         }
 
         .ai-chip {
@@ -223,6 +374,7 @@ Set GEMINI_API_KEY in your .env, then submit a prompt.</pre>
             margin-top: 0.9rem;
             display: grid;
             gap: 0.55rem;
+            min-width: 0;
         }
 
         .ai-label {
@@ -234,6 +386,7 @@ Set GEMINI_API_KEY in your .env, then submit a prompt.</pre>
         .ai-input,
         .ai-textarea {
             width: 100%;
+            max-width: 100%;
             border: 1px solid rgba(15, 42, 28, 0.18);
             border-radius: 12px;
             background: rgba(255, 255, 255, 0.92);
@@ -311,6 +464,12 @@ Set GEMINI_API_KEY in your .env, then submit a prompt.</pre>
             min-height: 356px;
             overflow: auto;
             font-family: "Consolas", "Courier New", monospace;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+        }
+
+        .ai-output-box-small {
+            min-height: 220px;
         }
 
         .ai-card-bottom {
@@ -325,6 +484,12 @@ Set GEMINI_API_KEY in your .env, then submit a prompt.</pre>
             line-height: 1.65;
         }
 
+        .ai-text code,
+        .ai-list code {
+            overflow-wrap: anywhere;
+            word-break: break-word;
+        }
+
         @media (max-width: 980px) {
             .ai-grid {
                 grid-template-columns: 1fr;
@@ -332,6 +497,44 @@ Set GEMINI_API_KEY in your .env, then submit a prompt.</pre>
 
             .ai-output-box {
                 min-height: 260px;
+            }
+        }
+
+        @media (max-width: 680px) {
+            .ai-title {
+                font-size: 1.18rem;
+            }
+
+            .ai-head {
+                align-items: flex-start;
+            }
+
+            .ai-head .ai-btn-secondary {
+                width: 100%;
+            }
+
+            .ai-card {
+                border-radius: 16px;
+                padding: 0.85rem;
+            }
+
+            .ai-btn {
+                width: 100%;
+            }
+
+            .ai-list {
+                padding-left: 1rem;
+                font-size: 0.84rem;
+                line-height: 1.55;
+            }
+
+            .ai-output-box {
+                min-height: 210px;
+                font-size: 0.78rem;
+            }
+
+            .ai-output-box-small {
+                min-height: 180px;
             }
         }
     </style>
